@@ -36,3 +36,23 @@ export const ETIQUETA_UNIDAD: Readonly<Record<UnidadMedida, string>> = {
   g: 'Gramos (g)',
   ml: 'Mililitros (ml)',
 };
+
+/** Fecha de hoy en la computadora, en formato AAAA-MM-DD (la misma zona que usan los turnos). */
+export function fechaHoy(): string {
+  const ahora = new Date();
+  const mes = String(ahora.getMonth() + 1).padStart(2, '0');
+  const dia = String(ahora.getDate()).padStart(2, '0');
+  return `${ahora.getFullYear()}-${mes}-${dia}`;
+}
+
+/** Pesos capturados en un campo a centavos enteros. */
+export function pesosACentavos(pesos: number): number {
+  return Math.round(pesos * 100);
+}
+
+/** Diferencia de corte en palabras: «Cuadra», «Sobrante de $X» o «Faltante de $X». */
+export function textoDiferencia(diferenciaCentavos: number): string {
+  if (diferenciaCentavos === 0) return 'Cuadra';
+  const etiqueta = diferenciaCentavos > 0 ? 'Sobrante' : 'Faltante';
+  return `${etiqueta} de ${formatoPesos(Math.abs(diferenciaCentavos))}`;
+}

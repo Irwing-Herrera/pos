@@ -2,17 +2,14 @@ import { Service, computed, inject, signal } from '@angular/core';
 import type {
   IniciarSesionInput,
   Resultado,
+  Turno,
   UsuarioResumen,
   UsuarioSesion,
 } from '../../../../shared/types/pos-api';
 import { PosApiService } from '../pos-api/pos-api.service';
 
-interface TurnoActivo {
-  readonly id: number;
-}
-
 /**
- * Estado de sesión y turno en la interfaz. La fuente de verdad de la sesión es el proceso principal:
+ * Estado de sesión y turno en la interfaz. La fuente de verdad es el proceso principal:
  * aquí solo se refleja lo que Electron confirma.
  */
 @Service()
@@ -20,15 +17,17 @@ export class SessionService {
   private readonly pos = inject(PosApiService);
 
   private readonly usuarioActual = signal<UsuarioSesion | null>(null);
-  private readonly turnoActual = signal<TurnoActivo | null>(null);
+  private readonly turnoEnCurso = signal<Turno | null>(null);
 
   readonly usuario = this.usuarioActual.asReadonly();
-  readonly turnoAbierto = computed(() => this.turnoActual() !== null);
+  readonly turno = this.turnoEnCurso.asReadonly();
+  readonly turnoAbierto = computed(() => this.turnoEnCurso() !== null);
 
-  /** Recupera la sesión que el proceso principal conserva mientras la app está abierta. */
+  /** Recupera la sesión y el turno que el proceso principal conserva mientras la app está abierta. */
   async restaurar(): Promise<void> {
     const resultado = await this.pos.api.sesion.actual();
     this.usuarioActual.set(resultado.ok ? resultado.data : null);
+    if (resultado.ok && resultado.data) await this.refrescarTurno();
   }
 
   usuariosActivos(): Promise<Resultado<readonly UsuarioResumen[]>> {
@@ -37,7 +36,10 @@ export class SessionService {
 
   async iniciar(entrada: IniciarSesionInput): Promise<Resultado<UsuarioSesion>> {
     const resultado = await this.pos.api.sesion.iniciar(entrada);
-    if (resultado.ok) this.establecer(resultado.data);
+    if (resultado.ok) {
+      this.establecer(resultado.data);
+      await this.refrescarTurno();
+    }
     return resultado;
   }
 
@@ -46,17 +48,15 @@ export class SessionService {
     this.usuarioActual.set(usuario);
   }
 
+  /** Vuelve a leer el turno abierto desde Electron. Se llama después de abrir, movimientos o cortes. */
+  async refrescarTurno(): Promise<void> {
+    const resultado = await this.pos.api.caja.turnoActual();
+    this.turnoEnCurso.set(resultado.ok ? resultado.data : null);
+  }
+
   async cerrarSesion(): Promise<void> {
     await this.pos.api.sesion.cerrar();
     this.usuarioActual.set(null);
-    this.turnoActual.set(null);
-  }
-
-  abrirTurno(id: number): void {
-    this.turnoActual.set({ id });
-  }
-
-  cerrarTurno(): void {
-    this.turnoActual.set(null);
+    this.turnoEnCurso.set(null);
   }
 }

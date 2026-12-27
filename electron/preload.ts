@@ -1,6 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC } from '../shared/types/ipc-channels';
 import type {
+  CierreCorteInput,
+  CorteCerrado,
+  CortePrevio,
+  CorteResumen,
+  NuevoMovimientoCajaInput,
+  MovimientoCaja,
+  Turno,
   CrearInstalacionInput,
   Departamento,
   DatosTienda,
@@ -22,6 +29,20 @@ import type {
 
 /** Superficie mínima expuesta a Angular como `window.pos`. Sin acceso a Node. */
 const api: PosApi = {
+  caja: {
+    turnoActual: () => ipcRenderer.invoke(IPC.cajaTurnoActual) as Promise<Resultado<Turno | null>>,
+    abrir: (fondoCentavos: number) =>
+      ipcRenderer.invoke(IPC.cajaAbrir, fondoCentavos) as Promise<Resultado<Turno>>,
+    movimientos: () =>
+      ipcRenderer.invoke(IPC.cajaMovimientos) as Promise<Resultado<readonly MovimientoCaja[]>>,
+    registrarMovimiento: (input: NuevoMovimientoCajaInput) =>
+      ipcRenderer.invoke(IPC.cajaRegistrarMovimiento, input) as Promise<Resultado<MovimientoCaja>>,
+    corte: () => ipcRenderer.invoke(IPC.cajaCorte) as Promise<Resultado<CortePrevio>>,
+    cerrarCorte: (input: CierreCorteInput) =>
+      ipcRenderer.invoke(IPC.cajaCerrarCorte, input) as Promise<Resultado<CorteCerrado>>,
+    cortes: (fecha: string) =>
+      ipcRenderer.invoke(IPC.cajaCortes, fecha) as Promise<Resultado<readonly CorteResumen[]>>,
+  },
   ventas: {
     crear: (input: VentaInput) =>
       ipcRenderer.invoke(IPC.ventasCrear, input) as Promise<Resultado<VentaCreada>>,
