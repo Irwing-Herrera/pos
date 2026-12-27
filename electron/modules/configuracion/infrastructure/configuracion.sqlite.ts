@@ -1,6 +1,13 @@
-import type { DatosTienda } from '../../../../shared/types/pos-api';
+import type { ConfiguracionImpresora, DatosTienda } from '../../../../shared/types/pos-api';
 import type { BaseDeDatos } from '../../../database/connection';
 import type { ConfiguracionRepository } from '../application/puertos';
+
+interface FilaImpresora {
+  tipo: ConfiguracionImpresora['tipo'];
+  destino: string;
+  ancho_mm: 58 | 80;
+  cajon_habilitado: number;
+}
 
 interface FilaTienda {
   nombre: string;
@@ -24,6 +31,15 @@ export function crearConfiguracionSqlite(db: BaseDeDatos): ConfiguracionReposito
       mensaje_ticket = excluded.mensaje_ticket
   `);
 
+  const leerImpresora = db.prepare(
+    `SELECT tipo, destino, ancho_mm, cajon_habilitado FROM configuracion_impresora WHERE id = 1`,
+  );
+  const guardarImpresora = db.prepare(`
+    UPDATE configuracion_impresora
+    SET tipo = @tipo, destino = @destino, ancho_mm = @anchoMm, cajon_habilitado = @cajon
+    WHERE id = 1
+  `);
+
   return {
     leerTienda(): DatosTienda | undefined {
       const fila = leer.get() as FilaTienda | undefined;
@@ -33,6 +49,23 @@ export function crearConfiguracionSqlite(db: BaseDeDatos): ConfiguracionReposito
         telefono: fila.telefono,
         mensajeTicket: fila.mensaje_ticket,
       };
+    },
+    leerImpresora(): ConfiguracionImpresora {
+      const fila = leerImpresora.get() as FilaImpresora;
+      return {
+        tipo: fila.tipo,
+        destino: fila.destino,
+        anchoMm: fila.ancho_mm,
+        cajonHabilitado: fila.cajon_habilitado === 1,
+      };
+    },
+    guardarImpresora(datos: ConfiguracionImpresora): void {
+      guardarImpresora.run({
+        tipo: datos.tipo,
+        destino: datos.tipo === 'ninguna' ? '' : datos.destino.trim(),
+        anchoMm: datos.anchoMm,
+        cajon: datos.cajonHabilitado ? 1 : 0,
+      });
     },
     guardarTienda(datos: DatosTienda): void {
       guardar.run({

@@ -68,6 +68,24 @@ export interface VentaCreada {
   readonly totalCentavos: number;
   readonly recibidoCentavos: number;
   readonly cambioCentavos: number;
+  /** La venta ya está guardada; este estado solo dice cómo salió la impresión (RNF-08). */
+  readonly impresion: EstadoImpresion;
+}
+
+/** impresa: ticket enviado. sin_impresora: no hay impresora configurada. fallida: se puede reimprimir. */
+export interface EstadoImpresion {
+  readonly estado: 'impresa' | 'sin_impresora' | 'fallida';
+  readonly mensaje: string | null;
+}
+
+export type TipoImpresora = 'ninguna' | 'red' | 'archivo';
+
+export interface ConfiguracionImpresora {
+  readonly tipo: TipoImpresora;
+  /** Red: host o host:puerto (puerto 9100 por defecto). Archivo: ruta del dispositivo o de la impresora compartida. */
+  readonly destino: string;
+  readonly anchoMm: 58 | 80;
+  readonly cajonHabilitado: boolean;
 }
 
 export type EstadoVenta = 'abierta' | 'cancelada';
@@ -263,6 +281,14 @@ export interface PosApi {
     listar(filtro: FiltroVentas): Promise<Resultado<readonly VentaResumen[]>>;
     obtener(id: number): Promise<Resultado<VentaDetalle>>;
     cancelar(input: CancelarVentaInput): Promise<Resultado<VentaResumen>>;
+    /** Reimprime el ticket de una venta (EQU-04). Cajero: solo las suyas. */
+    imprimir(id: number): Promise<Resultado<EstadoImpresion>>;
+  };
+  readonly impresora: {
+    obtener(): Promise<Resultado<ConfiguracionImpresora>>;
+    guardar(datos: ConfiguracionImpresora): Promise<Resultado<ConfiguracionImpresora>>;
+    /** Envía un ticket de prueba y, si está habilitado, pulsa el cajón. */
+    probar(): Promise<Resultado<EstadoImpresion>>;
   };
   readonly caja: {
     turnoActual(): Promise<Resultado<Turno | null>>;

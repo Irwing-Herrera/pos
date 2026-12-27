@@ -66,6 +66,20 @@ import { formatoCantidad, formatoPesos } from '../../shared/formato';
           <p class="m-0 rounded-control bg-fondo p-3">Motivo: {{ venta.motivoCancelacion }}</p>
         }
 
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            (click)="reimprimir(venta.id)"
+            [disabled]="reimprimiendo()"
+            class="h-11 rounded-control border border-borde-fuerte px-4 font-semibold"
+          >
+            Reimprimir ticket
+          </button>
+          @if (aviso(); as texto) {
+            <span role="status" class="text-sm text-texto-suave">{{ texto }}</span>
+          }
+        </div>
+
         @if (venta.cancelable) {
           <form
             [formGroup]="form"
@@ -145,6 +159,8 @@ export class DetalleVenta {
   protected readonly formatoCantidad = formatoCantidad;
   protected readonly detalle = signal<VentaDetalle | null>(null);
   protected readonly enviando = signal(false);
+  protected readonly reimprimiendo = signal(false);
+  protected readonly aviso = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
 
   /** Un cajero necesita PIN de administrador para cancelar; el administrador no. */
@@ -190,6 +206,21 @@ export class DetalleVenta {
     this.form.reset({ motivo: '', pin: '' });
     this.cancelada.emit(resultado.data);
     await this.cargar(venta.id);
+  }
+
+  /** Reimpresión de ticket (EQU-04). Un cajero solo puede reimprimir sus ventas. */
+  protected async reimprimir(id: number): Promise<void> {
+    this.reimprimiendo.set(true);
+    this.aviso.set(null);
+    const resultado = await this.ventas.imprimir(id);
+    this.reimprimiendo.set(false);
+    if (!resultado.ok) this.error.set(resultado.error.mensaje);
+    else
+      this.aviso.set(
+        resultado.data.estado === 'impresa'
+          ? 'Ticket enviado a la impresora.'
+          : (resultado.data.mensaje ?? 'No se imprimió.'),
+      );
   }
 
   private async cargar(id: number): Promise<void> {

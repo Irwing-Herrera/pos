@@ -1,4 +1,7 @@
-/** Contrato de impresora térmica. La implementación real llegará con el hardware. */
-export interface Impresora {
-  imprimirTicket(texto: string): Promise<void>;
-}
+import type { ConfiguracionImpresora } from '../../shared/types/pos-api';
+
+/** Puerto de salida a la impresora. La implementación real está en transporte.ts. */
+export type EnviarImpresora = (
+  configuracion: ConfiguracionImpresora,
+  bytes: Buffer,
+) => Promise<void>;

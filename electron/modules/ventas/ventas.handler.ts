@@ -15,6 +15,7 @@ import { crearCancelarVenta } from './application/cancelar-venta';
 import { crearCrearVenta } from './application/crear-venta';
 import { crearListarVentas, crearObtenerVenta } from './application/consultar-ventas';
 import type { VentasRepository } from './application/puertos';
+import type { EstadoImpresion } from '../../../shared/types/pos-api';
 
 export interface VentasHandlerDependencias {
   readonly ventas: VentasRepository;
@@ -26,6 +27,11 @@ export interface VentasHandlerDependencias {
   readonly hasher: CredencialHasher;
   readonly sesion: SesionStore;
   readonly unidad: UnidadDeTrabajo;
+  /** Imprime el ticket (y pulsa el cajón si aplica). Nunca deshace la venta. */
+  readonly imprimirVenta: (
+    id: number,
+    opciones: { readonly reimpresion: boolean; readonly abrirCajon: boolean },
+  ) => Promise<EstadoImpresion>;
 }
 
 const cantidadSchema = z.number().int().positive().max(CANTIDAD_MAXIMA);
@@ -75,6 +81,7 @@ export function registrarVentasHandlers(dependencias: VentasHandlerDependencias)
     hasher,
     sesion,
     unidad,
+    imprimirVenta,
   } = dependencias;
   const crear = crearCrearVenta({ ventas, productos, inventario, turnos, sesion, unidad });
   const listar = crearListarVentas({ ventas, turnos, sesion });
@@ -92,7 +99,17 @@ export function registrarVentasHandlers(dependencias: VentasHandlerDependencias)
   });
 
   ipcMain.handle(IPC.ventasCrear, (_evento, entrada: unknown) =>
-    comoResultado(() => crear.ejecutar(validar(ventaSchema, entrada))),
+    comoResultado(async () => {
+      const venta = crear.ejecutar(validar(ventaSchema, entrada));
+      // La venta ya está guardada: si la impresión falla, se informa, no se pierde (RNF-08).
+      const impresion = await imprimirVenta(venta.id, { reimpresion: false, abrirCajon: true }).catch(
+        (): EstadoImpresion => ({ estado: 'fallida', mensaje: 'No se pudo imprimir el ticket. Reimprímelo desde el historial.' }),
+      );
+      return { ...venta, impresion };
+    }),
+  );
+  ipcMain.handle(IPC.ventasImprimir, (_evento, entrada: unknown) =>
+    comoResultado(() => imprimirVenta(validar(z.number().int().positive(), entrada), { reimpresion: true, abrirCajon: false })),
   );
   ipcMain.handle(IPC.ventasListar, (_evento, entrada: unknown) =>
     comoResultado(() => listar.ejecutar(validar(filtroSchema, entrada ?? {}))),

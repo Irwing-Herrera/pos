@@ -1,6 +1,7 @@
 import { Service, inject } from '@angular/core';
 import type {
   CancelarVentaInput,
+  EstadoImpresion,
   FiltroVentas,
   Resultado,
   VentaCreada,
@@ -29,5 +30,10 @@ export class VentasService {
 
   cancelar(entrada: CancelarVentaInput): Promise<Resultado<VentaResumen>> {
     return this.pos.api.ventas.cancelar(entrada);
+  }
+
+  /** Reimprime el ticket de una venta (EQU-04). */
+  imprimir(id: number): Promise<Resultado<EstadoImpresion>> {
+    return this.pos.api.ventas.imprimir(id);
   }
 }
