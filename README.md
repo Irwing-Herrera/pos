@@ -1,59 +1,140 @@
-# Pos
+# POS Abarrotes
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+Punto de venta de escritorio para tiendas de abarrotes, pensado para operar sin conexión. Angular 22 en la interfaz, Electron como contenedor de escritorio y SQLite (better-sqlite3) como base de datos local.
 
-## Development server
+## Stack
 
-To start a local development server, run:
+| Área | Tecnología |
+|------|-----------|
+| Pantallas | Angular 22, componentes standalone, carga diferida por feature |
+| Estado | Signals |
+| Formularios | Reactive Forms |
+| Escritorio | Electron 45 |
+| Base de datos | better-sqlite3 (migraciones versionadas con `user_version`) |
+| Validación | Zod, en los handlers IPC |
+| PIN y contraseñas | scrypt (`node:crypto`) |
+| Instalador | electron-builder |
+| Pruebas | Vitest (reglas) y Playwright (flujos en Electron) |
 
-```bash
-ng serve
+## Estructura
+
+```
+src/app/                   Interfaz Angular
+├── core/                  Sesión, guards (auth, turno abierto), PosApiService (acceso a window.pos)
+├── shared/                Componentes, pipes y autorización reutilizables
+├── layout/shell/         Menú principal y barra de turno
+└── features/              Una carpeta por área, cada una con sus rutas lazy:
+    ├── configuracion-inicial/
+    ├── sesion/
+    ├── ventas/            venta, cobro, historial
+    ├── caja/              apertura, movimientos, corte
+    ├── productos/         incluye departamentos
+    ├── inventario/
+    ├── reportes/
+    ├── usuarios/
+    └── configuracion/
+
+electron/                  Proceso principal de Electron
+├── main.ts                Ventana, protocolo app://, base de datos e IPC
+├── preload.ts             Expone window.pos con contextBridge (sin acceso a Node)
+├── modules/               Un módulo por área (handler → service → repository)
+│   ├── ventas/
+│   └── usuarios/          Hash de PIN con scrypt
+├── database/              Conexión y migraciones (migrations/)
+├── hardware/              Contratos de impresora y periféricos
+└── backup/
+
+shared/                    Código común a Electron y Angular, sin dependencias de ninguno
+├── types/                 Contrato IPC (PosApi, Resultado, canales)
+└── calc/                  Cálculos puros en centavos (total, cambio)
+
+tests/
+├── unit/                  Vitest
+└── e2e/                   Playwright sobre la app de Electron
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+### Reglas de capas
 
-## Code scaffolding
+- La interfaz solo habla con el backend a través de `PosApiService`, nunca usa `window.pos` directamente.
+- En Electron, cada handler IPC valida la entrada con Zod, delega las reglas de negocio al service y el SQL vive únicamente en el repository.
+- `shared/` no importa de Angular ni de Electron.
+- Los importes se manejan en centavos (enteros) para evitar errores de punto flotante.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Cómo funciona la carga de la interfaz
 
-```bash
-ng generate component component-name
-```
+- En desarrollo, Electron carga `http://localhost:4200` (el servidor de `ng serve`).
+- En producción, Electron sirve el build de Angular con el esquema privilegiado `app://pos/`. Chromium bloquea los módulos ES cargados desde `file://`, por eso no se usa esa ruta.
+- La navegación usa rutas con hash (`#/ventas`), así funciona igual en desarrollo y en el build empaquetado.
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Requisitos
 
-```bash
-ng generate --help
-```
+- Node.js 22 o superior
+- npm 11
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Instalación
 
 ```bash
-ng test
+npm install
 ```
 
-## Running end-to-end tests
+El `postinstall` recompila better-sqlite3 para la versión de Electron instalada (`electron-builder install-app-deps`).
 
-For end-to-end (e2e) testing, run:
+## Desarrollo
 
 ```bash
-ng e2e
+npm run dev
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Levanta en paralelo el servidor de Angular, la verificación de tipos y el empaquetado de Electron en modo watch, y abre la ventana cuando todo está listo.
 
-## Additional Resources
+Para solo el servidor de Angular en el navegador (sin Electron), usa `npm start`. En ese modo `window.pos` no existe y el servicio lanza un error claro.
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Build
+
+```bash
+npm run build
+```
+
+- `build:app` compila Angular en `dist/pos/`.
+- `build:electron` verifica tipos con `tsc` y empaqueta `electron/main.ts` y `electron/preload.ts` en `dist-electron/electron/` con esbuild.
+
+## Instalador
+
+```bash
+npm run dist
+```
+
+Genera el instalador con electron-builder (configurado en `electron-builder.yml`: DMG para macOS y NSIS para Windows). La salida queda en `release/`.
+
+## Pruebas
+
+```bash
+npm test          # Angular (ng test) + reglas en Vitest
+npm run e2e       # Compila y corre Playwright sobre la app de Electron
+```
+
+Las pruebas de Angular van en `src/**/*.spec.ts`; las reglas puras y los servicios de Electron van en `tests/unit/`; los flujos completos van en `tests/e2e/`.
+
+## Base de datos
+
+- Archivo: `pos.db` en la carpeta de datos de usuario de Electron (`app.getPath('userData')`).
+- Las migraciones están en `electron/database/migrations/`, se ejecutan en orden al arrancar y se registran con `PRAGMA user_version`.
+- Regla: nunca editar una migración existente; agregar una nueva al final de la lista en `migrations/index.ts`.
+
+## Agregar un módulo de Electron
+
+1. Crear `electron/modules/<area>/` con `<area>.handler.ts`, `<area>.service.ts` y `<area>.repository.ts`.
+2. Agregar el canal en `shared/types/ipc-channels.ts` y el contrato en `shared/types/pos-api.ts`.
+3. Exponer el método en `electron/preload.ts`.
+4. Registrar el handler en `electron/modules/index.ts`.
+5. Consumirlo desde Angular con `PosApiService`.
+
+## Estado actual
+
+El proyecto está en fase de esqueleto: la arquitectura, el puente IPC, la base de datos con migraciones y las pruebas están listos. Las pantallas son placeholders y las reglas de negocio de cada área se implementarán por módulo. Quedan pendientes el hardware real (impresora, cajón), el respaldo y la firma de los instaladores.
+
+## Recursos
+
+- [Angular CLI](https://angular.dev/tools/cli)
+- [Electron](https://www.electronjs.org/docs/latest)
+- [better-sqlite3](https://github.com/WiseLibs/better-sqlite3)
