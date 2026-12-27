@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessionService } from '../../core/session/session.service';
+import { AvisoRespaldo } from '../../shared/ui/aviso-respaldo';
 import { Icono, type NombreIcono } from '../../shared/ui/icono';
 
 interface ItemMenu {
@@ -12,7 +13,7 @@ interface ItemMenu {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono, AvisoRespaldo],
   template: `
     <a
       href="#contenido"
@@ -59,6 +60,8 @@ interface ItemMenu {
             <app-icono nombre="salir" />
           </button>
         </header>
+
+        <app-aviso-respaldo />
 
         <main id="contenido" tabindex="-1" class="min-h-0 flex-1 overflow-auto p-4">
           <router-outlet />

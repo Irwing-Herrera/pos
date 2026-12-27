@@ -7,6 +7,7 @@ import type {
   TipoImpresora,
 } from '../../../../shared/types/pos-api';
 import { ConfiguracionService } from '../../core/configuracion/configuracion.service';
+import { RespaldosSeccion } from './respaldos-seccion';
 
 /**
  * Configuración de la tienda (CFG-01) e impresora y cajón (CFG-02). Solo el administrador
@@ -14,7 +15,7 @@ import { ConfiguracionService } from '../../core/configuracion/configuracion.ser
  */
 @Component({
   selector: 'app-configuracion-pagina',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RespaldosSeccion],
   template: `
     <section class="mx-auto flex max-w-[760px] flex-col gap-8">
       <header>
@@ -174,6 +175,8 @@ import { ConfiguracionService } from '../../core/configuracion/configuracion.ser
           </p>
         }
       </form>
+
+      <app-respaldos-seccion />
     </section>
   `,
 })
