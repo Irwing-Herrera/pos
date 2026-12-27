@@ -6,7 +6,7 @@ import type { Route } from '@angular/router';
   selector: 'app-pagina-placeholder',
   template: `
     <h1>{{ titulo() }}</h1>
-    <p>Pendiente de implementación.</p>
+    <p class="p-4 bg-blue-600 text-white">Pendiente de implementación.</p>
   `,
 })
 export class PaginaPlaceholder {
