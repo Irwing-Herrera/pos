@@ -5,6 +5,7 @@ export const IPC = {
   ventasObtener: 'ventas:obtener',
   ventasCancelar: 'ventas:cancelar',
   ventasImprimir: 'ventas:imprimir',
+  reportesVentas: 'reportes:ventas',
   impresoraObtener: 'impresora:obtener',
   impresoraGuardar: 'impresora:guardar',
   impresoraProbar: 'impresora:probar',

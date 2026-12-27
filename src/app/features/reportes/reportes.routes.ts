@@ -1,4 +1,8 @@
 import { Routes } from '@angular/router';
-import { paginaPlaceholder } from '../../shared/ui/pagina-placeholder';
 
-export const REPORTES_ROUTES: Routes = [paginaPlaceholder('', 'Reportes')];
+export const REPORTES_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./reportes-pagina').then((m) => m.ReportesPagina),
+  },
+];
