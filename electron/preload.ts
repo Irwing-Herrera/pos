@@ -2,10 +2,17 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { IPC } from '../shared/types/ipc-channels';
 import type {
   CrearInstalacionInput,
+  Departamento,
   DatosTienda,
   EstadoInstalacion,
+  FiltroProductos,
   IniciarSesionInput,
+  MovimientoInventario,
+  NuevoProductoInput,
   PosApi,
+  Producto,
+  ProductoDatos,
+  RegistrarMovimientoInput,
   Resultado,
   UsuarioResumen,
   UsuarioSesion,
@@ -36,6 +43,32 @@ const api: PosApi = {
     obtener: () => ipcRenderer.invoke(IPC.tiendaObtener) as Promise<Resultado<DatosTienda>>,
     guardar: (datos: DatosTienda) =>
       ipcRenderer.invoke(IPC.tiendaGuardar, datos) as Promise<Resultado<DatosTienda>>,
+  },
+  departamentos: {
+    listar: () =>
+      ipcRenderer.invoke(IPC.departamentosListar) as Promise<Resultado<readonly Departamento[]>>,
+    crear: (datos: { readonly nombre: string }) =>
+      ipcRenderer.invoke(IPC.departamentosCrear, datos) as Promise<Resultado<Departamento>>,
+  },
+  productos: {
+    listar: (filtro: FiltroProductos) =>
+      ipcRenderer.invoke(IPC.productosListar, filtro) as Promise<Resultado<readonly Producto[]>>,
+    obtener: (id: number) =>
+      ipcRenderer.invoke(IPC.productosObtener, id) as Promise<Resultado<Producto>>,
+    crear: (input: NuevoProductoInput) =>
+      ipcRenderer.invoke(IPC.productosCrear, input) as Promise<Resultado<Producto>>,
+    actualizar: (id: number, datos: ProductoDatos) =>
+      ipcRenderer.invoke(IPC.productosActualizar, { id, datos }) as Promise<Resultado<Producto>>,
+    cambiarActivo: (id: number, activo: boolean) =>
+      ipcRenderer.invoke(IPC.productosCambiarActivo, { id, activo }) as Promise<Resultado<Producto>>,
+  },
+  inventario: {
+    movimientos: (productoId: number) =>
+      ipcRenderer.invoke(IPC.inventarioMovimientos, productoId) as Promise<
+        Resultado<readonly MovimientoInventario[]>
+      >,
+    registrar: (input: RegistrarMovimientoInput) =>
+      ipcRenderer.invoke(IPC.inventarioRegistrar, input) as Promise<Resultado<Producto>>,
   },
 };
 

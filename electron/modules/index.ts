@@ -5,6 +5,11 @@ import { crearConfiguracionSqlite } from './configuracion/infrastructure/configu
 import { registrarSesionHandlers } from './sesion/sesion.handler';
 import { crearSesionMemoria } from './sesion/infrastructure/sesion-memoria';
 import { registrarVentasHandlers } from './ventas/ventas.handler';
+import { crearProductosSqlite } from './productos/infrastructure/productos.sqlite';
+import { crearDepartamentosSqlite } from './productos/infrastructure/departamentos.sqlite';
+import { registrarProductosHandlers } from './productos/productos.handler';
+import { crearInventarioSqlite } from './inventario/infrastructure/inventario.sqlite';
+import { registrarInventarioHandlers } from './inventario/inventario.handler';
 import { crearUsuariosSqlite } from './usuarios/infrastructure/usuarios.sqlite';
 import { scryptHasher } from './usuarios/infrastructure/scrypt-hasher';
 
@@ -17,8 +22,13 @@ export function registrarHandlers(db: BaseDeDatos): void {
   const usuarios = crearUsuariosSqlite(db);
   const configuracion = crearConfiguracionSqlite(db);
   const unidad = crearUnidadSqlite(db);
+  const productos = crearProductosSqlite(db);
+  const departamentos = crearDepartamentosSqlite(db);
+  const inventario = crearInventarioSqlite(db);
 
   registrarSesionHandlers({ usuarios, hasher: scryptHasher, sesion });
   registrarConfiguracionHandlers({ usuarios, configuracion, hasher: scryptHasher, sesion, unidad });
+  registrarProductosHandlers({ productos, departamentos, inventario, sesion, unidad });
+  registrarInventarioHandlers({ productos, inventario, sesion, unidad });
   registrarVentasHandlers(db);
 }

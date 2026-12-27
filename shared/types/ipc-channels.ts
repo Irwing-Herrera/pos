@@ -9,4 +9,13 @@ export const IPC = {
   sesionCerrar: 'sesion:cerrar',
   tiendaObtener: 'tienda:obtener',
   tiendaGuardar: 'tienda:guardar',
+  departamentosListar: 'departamentos:listar',
+  departamentosCrear: 'departamentos:crear',
+  productosListar: 'productos:listar',
+  productosObtener: 'productos:obtener',
+  productosCrear: 'productos:crear',
+  productosActualizar: 'productos:actualizar',
+  productosCambiarActivo: 'productos:cambiar-activo',
+  inventarioMovimientos: 'inventario:movimientos',
+  inventarioRegistrar: 'inventario:registrar',
 } as const;
