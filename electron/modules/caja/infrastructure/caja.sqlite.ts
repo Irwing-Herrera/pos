@@ -37,6 +37,7 @@ interface FilaCorte {
   ventas_centavos: number;
   entradas_centavos: number;
   retiros_centavos: number;
+  devoluciones_centavos: number;
   esperado_centavos: number;
   contado_centavos: number;
   diferencia_centavos: number;
@@ -81,6 +82,9 @@ export function crearTurnosSqlite(db: BaseDeDatos): TurnosRepository {
   const sumarVentas = db.prepare(
     `SELECT COALESCE(SUM(total_centavos), 0) AS total FROM ventas WHERE turno_id = ?`,
   );
+  const sumarDevoluciones = db.prepare(
+    `SELECT COALESCE(SUM(total_centavos), 0) AS total FROM ventas WHERE turno_id = ? AND estado = 'cancelada'`,
+  );
   const sumarMovimientos = db.prepare(
     `SELECT COALESCE(SUM(importe_centavos), 0) AS total FROM movimientos_caja WHERE turno_id = ? AND tipo = ?`,
   );
@@ -93,6 +97,7 @@ export function crearTurnosSqlite(db: BaseDeDatos): TurnosRepository {
         ventas_centavos = @ventasCentavos,
         entradas_centavos = @entradasCentavos,
         retiros_centavos = @retirosCentavos,
+        devoluciones_centavos = @devolucionesCentavos,
         esperado_centavos = @esperadoCentavos,
         contado_centavos = @contadoCentavos,
         diferencia_centavos = @diferenciaCentavos
@@ -101,7 +106,7 @@ export function crearTurnosSqlite(db: BaseDeDatos): TurnosRepository {
   const cortes = db.prepare(`
     SELECT t.id, uo.nombre AS usuario_nombre, t.abierto_en, t.cerrado_en,
            uc.nombre AS cerrado_por_nombre, t.fondo_centavos, t.ventas_centavos,
-           t.entradas_centavos, t.retiros_centavos, t.esperado_centavos, t.contado_centavos,
+           t.entradas_centavos, t.retiros_centavos, t.devoluciones_centavos, t.esperado_centavos, t.contado_centavos,
            t.diferencia_centavos, ua.nombre AS autorizado_por_nombre
     FROM turnos t
     JOIN usuarios uo ON uo.id = t.usuario_id
@@ -129,6 +134,7 @@ export function crearTurnosSqlite(db: BaseDeDatos): TurnosRepository {
     insertar: (usuarioId, fondoCentavos) =>
       Number(insertar.run(usuarioId, fondoCentavos).lastInsertRowid),
     sumarVentas: (turnoId) => (sumarVentas.get(turnoId) as { total: number }).total,
+    sumarDevoluciones: (turnoId) => (sumarDevoluciones.get(turnoId) as { total: number }).total,
     sumarMovimientos: (turnoId, tipo) =>
       (sumarMovimientos.get(turnoId, tipo) as { total: number }).total,
     cerrar(cierre: TurnoCierre): void {
@@ -139,6 +145,7 @@ export function crearTurnosSqlite(db: BaseDeDatos): TurnosRepository {
         ventasCentavos: cierre.ventasCentavos,
         entradasCentavos: cierre.entradasCentavos,
         retirosCentavos: cierre.retirosCentavos,
+        devolucionesCentavos: cierre.devolucionesCentavos,
         esperadoCentavos: cierre.esperadoCentavos,
         contadoCentavos: cierre.contadoCentavos,
         diferenciaCentavos: cierre.diferenciaCentavos,
@@ -156,6 +163,7 @@ export function crearTurnosSqlite(db: BaseDeDatos): TurnosRepository {
         ventasCentavos: fila.ventas_centavos,
         entradasCentavos: fila.entradas_centavos,
         retirosCentavos: fila.retiros_centavos,
+        devolucionesCentavos: fila.devoluciones_centavos,
         esperadoCentavos: fila.esperado_centavos,
         contadoCentavos: fila.contado_centavos,
         diferenciaCentavos: fila.diferencia_centavos,

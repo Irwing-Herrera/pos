@@ -129,7 +129,9 @@ type CampoProducto =
             <h2 id="titulo-precios" class="mb-4 text-xl font-bold">Precio y caducidad</h2>
             <div class="grid gap-4 sm:grid-cols-3">
               <div class="flex flex-col gap-1.5">
-                <label for="producto-costo" class="font-semibold">Costo por unidad (pesos)</label>
+                <label for="producto-costo" class="font-semibold"
+                  >Costo por kilo o litro (pesos)</label
+                >
                 <input
                   id="producto-costo"
                   formControlName="costo"
@@ -148,7 +150,9 @@ type CampoProducto =
               </div>
 
               <div class="flex flex-col gap-1.5">
-                <label for="producto-precio" class="font-semibold">Precio de venta (pesos)</label>
+                <label for="producto-precio" class="font-semibold"
+                  >Precio por kilo o litro (pesos)</label
+                >
                 <input
                   id="producto-precio"
                   formControlName="precio"

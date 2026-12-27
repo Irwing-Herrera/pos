@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { configuracionPendienteGuard, instalacionGuard } from './core/guards/instalacion.guard';
-import { turnoAbiertoGuard } from './core/guards/turno-abierto.guard';
 
 export const routes: Routes = [
   {
@@ -25,7 +24,6 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'ventas' },
       {
         path: 'ventas',
-        canActivate: [turnoAbiertoGuard],
         loadChildren: () => import('./features/ventas/ventas.routes').then((m) => m.VENTAS_ROUTES),
       },
       {

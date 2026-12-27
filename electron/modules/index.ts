@@ -5,6 +5,7 @@ import { crearConfiguracionSqlite } from './configuracion/infrastructure/configu
 import { registrarSesionHandlers } from './sesion/sesion.handler';
 import { crearSesionMemoria } from './sesion/infrastructure/sesion-memoria';
 import { registrarVentasHandlers } from './ventas/ventas.handler';
+import { crearVentasSqlite } from './ventas/infrastructure/ventas.sqlite';
 import { crearTurnosSqlite, crearMovimientosCajaSqlite, crearAutorizacionesSqlite } from './caja/infrastructure/caja.sqlite';
 import { registrarCajaHandlers } from './caja/caja.handler';
 import { crearProductosSqlite } from './productos/infrastructure/productos.sqlite';
@@ -44,5 +45,15 @@ export function registrarHandlers(db: BaseDeDatos): void {
     sesion,
     unidad,
   });
-  registrarVentasHandlers({ db, turnos, sesion });
+  registrarVentasHandlers({
+    ventas: crearVentasSqlite(db),
+    productos,
+    inventario,
+    turnos,
+    autorizaciones,
+    usuarios,
+    hasher: scryptHasher,
+    sesion,
+    unidad,
+  });
 }
