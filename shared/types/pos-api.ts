@@ -142,9 +142,87 @@ export interface RegistrarMovimientoInput {
   readonly caducaEn: string | null;
 }
 
+/** Turno de caja abierto (CAJ-01). Solo hay uno abierto a la vez. */
+export interface Turno {
+  readonly id: number;
+  readonly usuarioId: number;
+  readonly usuarioNombre: string;
+  readonly abiertoEn: string;
+  readonly fondoCentavos: number;
+}
+
+export interface MovimientoCaja {
+  readonly id: number;
+  readonly turnoId: number;
+  readonly tipo: 'entrada' | 'retiro';
+  readonly importeCentavos: number;
+  readonly motivo: string;
+  readonly usuarioNombre: string;
+  readonly autorizadoPorNombre: string | null;
+  readonly creadoEn: string;
+}
+
+export interface NuevoMovimientoCajaInput {
+  readonly tipo: 'entrada' | 'retiro';
+  readonly importeCentavos: number;
+  readonly motivo: string;
+  /** PIN de un administrador. Obligatorio para retiros de un cajero (USU-03). */
+  readonly pinAdministrador: string | null;
+}
+
+/** Corte antes de cerrar: cuánto debe haber en caja. */
+export interface CortePrevio {
+  readonly turno: Turno;
+  readonly ventasCentavos: number;
+  readonly entradasCentavos: number;
+  readonly retirosCentavos: number;
+  readonly esperadoCentavos: number;
+}
+
+export interface CierreCorteInput {
+  readonly contadoCentavos: number;
+  /** PIN de administrador. Obligatorio para un cajero cuando la diferencia supera la tolerancia. */
+  readonly pinAdministrador: string | null;
+}
+
+export interface CorteCerrado {
+  readonly turnoId: number;
+  readonly esperadoCentavos: number;
+  readonly contadoCentavos: number;
+  readonly diferenciaCentavos: number;
+  readonly autorizadoPorNombre: string | null;
+}
+
+/** Corte ya cerrado, para el historial del día. */
+export interface CorteResumen {
+  readonly turnoId: number;
+  readonly usuarioNombre: string;
+  readonly abiertoEn: string;
+  readonly cerradoEn: string;
+  readonly cerradoPorNombre: string;
+  readonly fondoCentavos: number;
+  readonly ventasCentavos: number;
+  readonly entradasCentavos: number;
+  readonly retirosCentavos: number;
+  readonly esperadoCentavos: number;
+  readonly contadoCentavos: number;
+  readonly diferenciaCentavos: number;
+  readonly autorizadoPorNombre: string | null;
+}
+
 export interface PosApi {
   readonly ventas: {
     crear(input: VentaInput): Promise<Resultado<VentaCreada>>;
+  };
+  readonly caja: {
+    turnoActual(): Promise<Resultado<Turno | null>>;
+    abrir(fondoCentavos: number): Promise<Resultado<Turno>>;
+    movimientos(): Promise<Resultado<readonly MovimientoCaja[]>>;
+    registrarMovimiento(input: NuevoMovimientoCajaInput): Promise<Resultado<MovimientoCaja>>;
+    corte(): Promise<Resultado<CortePrevio>>;
+    cerrarCorte(input: CierreCorteInput): Promise<Resultado<CorteCerrado>>;
+    /** Cortes cerrados de una fecha AAAA-MM-DD. El administrador ve todos; el cajero, solo los suyos. */
+    cortes(fecha: string): Promise<Resultado<readonly CorteResumen[]>>;
   };
   readonly departamentos: {
     listar(): Promise<Resultado<readonly Departamento[]>>;

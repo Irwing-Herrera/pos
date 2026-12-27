@@ -1,6 +1,7 @@
 import type { BaseDeDatos } from '../../database/connection';
 
 export interface VentaAGuardar {
+  readonly turnoId: number;
   readonly totalCentavos: number;
   readonly recibidoCentavos: number;
   readonly cambioCentavos: number;
@@ -14,8 +15,8 @@ export interface VentaAGuardar {
 /** Acceso a datos de ventas. Único lugar con SQL de este módulo. */
 export function crearVentasRepository(db: BaseDeDatos) {
   const insertarVenta = db.prepare(`
-    INSERT INTO ventas (total_centavos, recibido_centavos, cambio_centavos)
-    VALUES (@totalCentavos, @recibidoCentavos, @cambioCentavos)
+    INSERT INTO ventas (turno_id, total_centavos, recibido_centavos, cambio_centavos)
+    VALUES (@turnoId, @totalCentavos, @recibidoCentavos, @cambioCentavos)
   `);
   const insertarLinea = db.prepare(`
     INSERT INTO venta_lineas (venta_id, nombre, precio_centavos, cantidad)
@@ -26,6 +27,7 @@ export function crearVentasRepository(db: BaseDeDatos) {
     guardar(venta: VentaAGuardar): number {
       return db.transaction((): number => {
         const { lastInsertRowid } = insertarVenta.run({
+          turnoId: venta.turnoId,
           totalCentavos: venta.totalCentavos,
           recibidoCentavos: venta.recibidoCentavos,
           cambioCentavos: venta.cambioCentavos,

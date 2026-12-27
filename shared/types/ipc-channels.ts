@@ -18,4 +18,11 @@ export const IPC = {
   productosCambiarActivo: 'productos:cambiar-activo',
   inventarioMovimientos: 'inventario:movimientos',
   inventarioRegistrar: 'inventario:registrar',
+  cajaTurnoActual: 'caja:turno-actual',
+  cajaAbrir: 'caja:abrir',
+  cajaMovimientos: 'caja:movimientos',
+  cajaRegistrarMovimiento: 'caja:registrar-movimiento',
+  cajaCorte: 'caja:corte',
+  cajaCerrarCorte: 'caja:cerrar-corte',
+  cajaCortes: 'caja:cortes',
 } as const;
