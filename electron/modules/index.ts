@@ -6,6 +6,8 @@ import { registrarSesionHandlers } from './sesion/sesion.handler';
 import { crearSesionMemoria } from './sesion/infrastructure/sesion-memoria';
 import { registrarVentasHandlers } from './ventas/ventas.handler';
 import { registrarImpresionHandlers } from './impresion/impresion.handler';
+import { registrarReportesHandlers } from './reportes/reportes.handler';
+import { crearReportesSqlite } from './reportes/infrastructure/reportes.sqlite';
 import { crearImprimirTicket } from './impresion/application/imprimir-ticket';
 import { crearObtenerVenta } from './ventas/application/consultar-ventas';
 import { enviarAImpresora } from '../hardware/transporte';
@@ -56,6 +58,7 @@ export function registrarHandlers(db: BaseDeDatos): void {
     obtenerVenta: (id) => crearObtenerVenta({ ventas, turnos, sesion }).ejecutar(id),
   });
   registrarImpresionHandlers({ configuracion, enviar: enviarAImpresora, sesion });
+  registrarReportesHandlers({ reportes: crearReportesSqlite(db), sesion });
   registrarVentasHandlers({
     ventas,
     imprimirVenta: (id, opciones) => imprimirTicket.ejecutar(id, opciones),

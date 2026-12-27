@@ -117,6 +117,28 @@ export interface VentaDetalle extends VentaResumen {
   readonly lineas: readonly VentaLinea[];
 }
 
+/** Reporte de ventas de un periodo (REP-01, REP-02). Las cancelaciones no suman al importe. */
+export interface ReporteVentas {
+  readonly desde: string;
+  readonly hasta: string;
+  readonly resumen: {
+    readonly ventas: number;
+    readonly importeCentavos: number;
+    readonly ticketPromedioCentavos: number;
+    readonly canceladas: number;
+    readonly canceladasCentavos: number;
+  };
+  readonly porDia: readonly { readonly fecha: string; readonly ventas: number; readonly importeCentavos: number }[];
+  readonly porCajero: readonly { readonly usuarioNombre: string; readonly ventas: number; readonly importeCentavos: number }[];
+  readonly porProducto: readonly {
+    readonly nombre: string;
+    readonly unidad: UnidadMedida;
+    readonly cantidad: number;
+    readonly importeCentavos: number;
+  }[];
+  readonly porMetodoPago: readonly { readonly metodo: 'efectivo'; readonly ventas: number; readonly importeCentavos: number }[];
+}
+
 export interface FiltroVentas {
   readonly folio?: number;
   /** Fecha AAAA-MM-DD (hora local). */
@@ -289,6 +311,10 @@ export interface PosApi {
     guardar(datos: ConfiguracionImpresora): Promise<Resultado<ConfiguracionImpresora>>;
     /** Envía un ticket de prueba y, si está habilitado, pulsa el cajón. */
     probar(): Promise<Resultado<EstadoImpresion>>;
+  };
+  readonly reportes: {
+    /** Ventas de un periodo AAAA-MM-DD (incluido). Solo administrador. */
+    ventas(desde: string, hasta: string): Promise<Resultado<ReporteVentas>>;
   };
   readonly caja: {
     turnoActual(): Promise<Resultado<Turno | null>>;
