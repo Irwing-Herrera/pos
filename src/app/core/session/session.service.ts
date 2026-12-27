@@ -1,24 +1,53 @@
-import { Service, computed, signal } from '@angular/core';
-import type { UsuarioSesion } from '../../../../shared/types/pos-api';
+import { Service, computed, inject, signal } from '@angular/core';
+import type {
+  IniciarSesionInput,
+  Resultado,
+  UsuarioResumen,
+  UsuarioSesion,
+} from '../../../../shared/types/pos-api';
+import { PosApiService } from '../pos-api/pos-api.service';
 
 interface TurnoActivo {
   readonly id: number;
 }
 
-/** Estado de sesión y turno en memoria. La persistencia real vive en la base de datos. */
+/**
+ * Estado de sesión y turno en la interfaz. La fuente de verdad de la sesión es el proceso principal:
+ * aquí solo se refleja lo que Electron confirma.
+ */
 @Service()
 export class SessionService {
+  private readonly pos = inject(PosApiService);
+
   private readonly usuarioActual = signal<UsuarioSesion | null>(null);
   private readonly turnoActual = signal<TurnoActivo | null>(null);
 
   readonly usuario = this.usuarioActual.asReadonly();
   readonly turnoAbierto = computed(() => this.turnoActual() !== null);
 
-  iniciarSesion(usuario: UsuarioSesion): void {
+  /** Recupera la sesión que el proceso principal conserva mientras la app está abierta. */
+  async restaurar(): Promise<void> {
+    const resultado = await this.pos.api.sesion.actual();
+    this.usuarioActual.set(resultado.ok ? resultado.data : null);
+  }
+
+  usuariosActivos(): Promise<Resultado<readonly UsuarioResumen[]>> {
+    return this.pos.api.sesion.usuariosActivos();
+  }
+
+  async iniciar(entrada: IniciarSesionInput): Promise<Resultado<UsuarioSesion>> {
+    const resultado = await this.pos.api.sesion.iniciar(entrada);
+    if (resultado.ok) this.establecer(resultado.data);
+    return resultado;
+  }
+
+  /** Usado cuando Electron ya abrió la sesión (por ejemplo, al terminar la configuración inicial). */
+  establecer(usuario: UsuarioSesion): void {
     this.usuarioActual.set(usuario);
   }
 
-  cerrarSesion(): void {
+  async cerrarSesion(): Promise<void> {
+    await this.pos.api.sesion.cerrar();
     this.usuarioActual.set(null);
     this.turnoActual.set(null);
   }

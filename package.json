@@ -25,6 +25,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@fontsource/karla": "^6.0.0",
     "better-sqlite3": "^13.2.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

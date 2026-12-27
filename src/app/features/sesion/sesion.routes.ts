@@ -1,4 +1,4 @@
 import { Routes } from '@angular/router';
-import { paginaPlaceholder } from '../../shared/ui/pagina-placeholder';
+import { InicioSesion } from './inicio-sesion';
 
-export const SESION_ROUTES: Routes = [paginaPlaceholder('', 'Iniciar sesión')];
+export const SESION_ROUTES: Routes = [{ path: '', component: InicioSesion }];

@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { configuracionPendienteGuard, instalacionGuard } from './core/guards/instalacion.guard';
 import { turnoAbiertoGuard } from './core/guards/turno-abierto.guard';
 
 export const routes: Routes = [
   {
     path: 'configuracion-inicial',
+    canActivate: [configuracionPendienteGuard],
     loadChildren: () =>
       import('./features/configuracion-inicial/configuracion-inicial.routes').then(
         (m) => m.CONFIGURACION_INICIAL_ROUTES,
@@ -12,11 +14,12 @@ export const routes: Routes = [
   },
   {
     path: 'sesion',
+    canActivate: [instalacionGuard],
     loadChildren: () => import('./features/sesion/sesion.routes').then((m) => m.SESION_ROUTES),
   },
   {
     path: '',
-    canActivate: [authGuard],
+    canActivate: [instalacionGuard, authGuard],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'ventas' },
