@@ -94,6 +94,7 @@ function crearEntorno() {
       return turno.id;
     },
     sumarVentas: () => ventas,
+    sumarDevoluciones: () => 0,
     sumarMovimientos: (_id, tipo) =>
       movs.filter((m) => m.tipo === tipo).reduce((s, m) => s + m.importe, 0),
     cerrar: (cierre) => {
@@ -296,6 +297,7 @@ describe('corte de turno (CAJ-03, CAJ-04)', () => {
         ventasCentavos: 120_000,
         entradasCentavos: 10_000,
         retirosCentavos: 25_000,
+        devolucionesCentavos: 0,
       }),
     ).toBe(155_000);
   });

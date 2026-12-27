@@ -1,9 +1,21 @@
 import { Routes } from '@angular/router';
-import { paginaPlaceholder } from '../../shared/ui/pagina-placeholder';
+import { turnoAbiertoGuard } from '../../core/guards/turno-abierto.guard';
 
 export const VENTAS_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'venta' },
-  paginaPlaceholder('venta', 'Venta'),
-  paginaPlaceholder('cobro', 'Cobro'),
-  paginaPlaceholder('historial', 'Historial de ventas'),
+  {
+    // Vender y cobrar exigen turno abierto (CAJ-01). El historial se puede consultar sin turno.
+    path: 'venta',
+    canActivate: [turnoAbiertoGuard],
+    loadComponent: () => import('./venta-pagina').then((m) => m.VentaPagina),
+  },
+  {
+    path: 'cobro',
+    canActivate: [turnoAbiertoGuard],
+    loadComponent: () => import('./cobro-pagina').then((m) => m.CobroPagina),
+  },
+  {
+    path: 'historial',
+    loadComponent: () => import('./historial-pagina').then((m) => m.HistorialPagina),
+  },
 ];

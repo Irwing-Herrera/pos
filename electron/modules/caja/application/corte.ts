@@ -15,13 +15,21 @@ export function calcularCorte(turnos: TurnosRepository, turno: Turno) {
   const ventasCentavos = turnos.sumarVentas(turno.id);
   const entradasCentavos = turnos.sumarMovimientos(turno.id, 'entrada');
   const retirosCentavos = turnos.sumarMovimientos(turno.id, 'retiro');
+  const devolucionesCentavos = turnos.sumarDevoluciones(turno.id);
   const esperadoCentavos = efectivoEsperado({
     fondoCentavos: turno.fondoCentavos,
     ventasCentavos,
     entradasCentavos,
     retirosCentavos,
+    devolucionesCentavos,
   });
-  return { ventasCentavos, entradasCentavos, retirosCentavos, esperadoCentavos };
+  return {
+    ventasCentavos,
+    entradasCentavos,
+    retirosCentavos,
+    devolucionesCentavos,
+    esperadoCentavos,
+  };
 }
 
 /** Caso de uso: vista previa del corte de turno (CAJ-03). No cierra nada. */

@@ -50,11 +50,11 @@ export interface ErrorApi {
 /** Resultado de toda llamada IPC: nunca lanza, siempre regresa ok o error. */
 export type Resultado<T> = { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: ErrorApi };
 
-/** Importes en centavos (enteros) para evitar errores de punto flotante. */
+/** Una línea de venta a granel: cantidad en gramos o mililitros, o importe en centavos. Exactamente uno de los dos. */
 export interface LineaVentaInput {
-  readonly nombre: string;
-  readonly precioCentavos: number;
-  readonly cantidad: number;
+  readonly productoId: number;
+  readonly cantidad: number | null;
+  readonly importeCentavos: number | null;
 }
 
 export interface VentaInput {
@@ -64,8 +64,52 @@ export interface VentaInput {
 
 export interface VentaCreada {
   readonly id: number;
+  readonly folio: number;
   readonly totalCentavos: number;
+  readonly recibidoCentavos: number;
   readonly cambioCentavos: number;
+}
+
+export type EstadoVenta = 'abierta' | 'cancelada';
+
+export interface VentaResumen {
+  readonly id: number;
+  readonly folio: number;
+  readonly creadoEn: string;
+  readonly usuarioNombre: string;
+  readonly totalCentavos: number;
+  readonly estado: EstadoVenta;
+  /** true si la venta es del turno abierto y está abierta: solo así se puede cancelar (VEN-06). */
+  readonly cancelable: boolean;
+  readonly motivoCancelacion: string | null;
+}
+
+export interface VentaLinea {
+  readonly nombre: string;
+  readonly unidad: UnidadMedida;
+  readonly cantidad: number;
+  /** Precio por kilo o litro al momento de la venta. */
+  readonly precioBaseCentavos: number;
+  readonly importeCentavos: number;
+}
+
+export interface VentaDetalle extends VentaResumen {
+  readonly recibidoCentavos: number;
+  readonly cambioCentavos: number;
+  readonly lineas: readonly VentaLinea[];
+}
+
+export interface FiltroVentas {
+  readonly folio?: number;
+  /** Fecha AAAA-MM-DD (hora local). */
+  readonly fecha?: string;
+}
+
+export interface CancelarVentaInput {
+  readonly id: number;
+  readonly motivo: string;
+  /** PIN de administrador. Obligatorio para un cajero (VEN-06, USU-03). */
+  readonly pinAdministrador: string | null;
 }
 
 /** Unidad de venta y de existencias (PRO-02). Solo gramos o mililitros en la v1. */
@@ -89,6 +133,7 @@ export interface Producto {
   readonly departamentoNombre: string | null;
   /** Costo unitario en millonésimas de peso. Ver `microsAPesos` en shared/reglas/producto.ts. */
   readonly costoMicros: number;
+  /** Precio por kilo o litro (1000 g o ml), en centavos. */
   readonly precioCentavos: number;
   readonly unidad: UnidadMedida;
   /** Existencia en gramos o mililitros enteros. */
@@ -176,6 +221,7 @@ export interface CortePrevio {
   readonly ventasCentavos: number;
   readonly entradasCentavos: number;
   readonly retirosCentavos: number;
+  readonly devolucionesCentavos: number;
   readonly esperadoCentavos: number;
 }
 
@@ -204,6 +250,7 @@ export interface CorteResumen {
   readonly ventasCentavos: number;
   readonly entradasCentavos: number;
   readonly retirosCentavos: number;
+  readonly devolucionesCentavos: number;
   readonly esperadoCentavos: number;
   readonly contadoCentavos: number;
   readonly diferenciaCentavos: number;
@@ -213,6 +260,9 @@ export interface CorteResumen {
 export interface PosApi {
   readonly ventas: {
     crear(input: VentaInput): Promise<Resultado<VentaCreada>>;
+    listar(filtro: FiltroVentas): Promise<Resultado<readonly VentaResumen[]>>;
+    obtener(id: number): Promise<Resultado<VentaDetalle>>;
+    cancelar(input: CancelarVentaInput): Promise<Resultado<VentaResumen>>;
   };
   readonly caja: {
     turnoActual(): Promise<Resultado<Turno | null>>;

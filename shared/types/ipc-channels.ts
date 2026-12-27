@@ -1,6 +1,9 @@
 /** Nombres de canales IPC. Única fuente de verdad para main y preload. */
 export const IPC = {
   ventasCrear: 'ventas:crear',
+  ventasListar: 'ventas:listar',
+  ventasObtener: 'ventas:obtener',
+  ventasCancelar: 'ventas:cancelar',
   instalacionEstado: 'instalacion:estado',
   instalacionCrear: 'instalacion:crear',
   sesionUsuariosActivos: 'sesion:usuarios-activos',

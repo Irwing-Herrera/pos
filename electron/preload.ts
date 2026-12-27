@@ -1,6 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC } from '../shared/types/ipc-channels';
 import type {
+  CancelarVentaInput,
+  FiltroVentas,
+  VentaDetalle,
+  VentaResumen,
   CierreCorteInput,
   CorteCerrado,
   CortePrevio,
@@ -46,6 +50,12 @@ const api: PosApi = {
   ventas: {
     crear: (input: VentaInput) =>
       ipcRenderer.invoke(IPC.ventasCrear, input) as Promise<Resultado<VentaCreada>>,
+    listar: (filtro: FiltroVentas) =>
+      ipcRenderer.invoke(IPC.ventasListar, filtro) as Promise<Resultado<readonly VentaResumen[]>>,
+    obtener: (id: number) =>
+      ipcRenderer.invoke(IPC.ventasObtener, id) as Promise<Resultado<VentaDetalle>>,
+    cancelar: (input: CancelarVentaInput) =>
+      ipcRenderer.invoke(IPC.ventasCancelar, input) as Promise<Resultado<VentaResumen>>,
   },
   instalacion: {
     estado: () => ipcRenderer.invoke(IPC.instalacionEstado) as Promise<Resultado<EstadoInstalacion>>,

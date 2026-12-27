@@ -62,6 +62,8 @@ import { CortesDelDia } from './cortes-del-dia';
               <dd class="m-0 text-right">{{ formatoPesos(corte.entradasCentavos) }}</dd>
               <dt class="text-texto-suave">Retiros</dt>
               <dd class="m-0 text-right">−{{ formatoPesos(corte.retirosCentavos) }}</dd>
+              <dt class="text-texto-suave">Devoluciones (ventas canceladas)</dt>
+              <dd class="m-0 text-right">−{{ formatoPesos(corte.devolucionesCentavos) }}</dd>
               <dt class="border-t border-borde pt-2 font-bold">Efectivo esperado</dt>
               <dd class="m-0 border-t border-borde pt-2 text-right text-lg font-bold">
                 {{ formatoPesos(corte.esperadoCentavos) }}

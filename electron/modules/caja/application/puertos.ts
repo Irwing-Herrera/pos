@@ -7,6 +7,7 @@ export interface TurnoCierre {
   readonly ventasCentavos: number;
   readonly entradasCentavos: number;
   readonly retirosCentavos: number;
+  readonly devolucionesCentavos: number;
   readonly esperadoCentavos: number;
   readonly contadoCentavos: number;
   readonly diferenciaCentavos: number;
@@ -17,6 +18,8 @@ export interface TurnosRepository {
   abierto(): Turno | undefined;
   insertar(usuarioId: number, fondoCentavos: number): number;
   sumarVentas(turnoId: number): number;
+  /** Importe de las ventas canceladas del turno: devoluciones en efectivo. */
+  sumarDevoluciones(turnoId: number): number;
   sumarMovimientos(turnoId: number, tipo: MovimientoCaja['tipo']): number;
   cerrar(cierre: TurnoCierre): void;
   listarCortes(fecha: string, usuarioId: number | null): readonly CorteResumen[];
@@ -39,7 +42,7 @@ export interface MovimientosCajaRepository {
 
 export interface AutorizacionesRepository {
   registrar(autorizacion: {
-    readonly accion: 'retiro' | 'corte_diferencia';
+    readonly accion: 'retiro' | 'corte_diferencia' | 'cancelacion';
     readonly administradorId: number;
     readonly solicitanteId: number;
     readonly turnoId: number;

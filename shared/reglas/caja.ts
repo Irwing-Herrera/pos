@@ -8,14 +8,22 @@ export function requiereAutorizacionCorte(diferenciaCentavos: number): boolean {
   return Math.abs(diferenciaCentavos) > TOLERANCIA_CORTE_CENTAVOS;
 }
 
-/** Efectivo esperado en caja (regla de negocio): fondo + ventas + entradas − retiros. */
+/**
+ * Efectivo esperado en caja: fondo + ventas en efectivo + entradas − retiros − devoluciones en efectivo.
+ * Las ventas incluyen las canceladas; sus importes salen como devoluciones.
+ */
 export function efectivoEsperado(parte: {
   readonly fondoCentavos: number;
   readonly ventasCentavos: number;
   readonly entradasCentavos: number;
   readonly retirosCentavos: number;
+  readonly devolucionesCentavos: number;
 }): number {
   return (
-    parte.fondoCentavos + parte.ventasCentavos + parte.entradasCentavos - parte.retirosCentavos
+    parte.fondoCentavos +
+    parte.ventasCentavos +
+    parte.entradasCentavos -
+    parte.retirosCentavos -
+    parte.devolucionesCentavos
   );
 }
