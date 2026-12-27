@@ -5,6 +5,10 @@ import { crearConfiguracionSqlite } from './configuracion/infrastructure/configu
 import { registrarSesionHandlers } from './sesion/sesion.handler';
 import { crearSesionMemoria } from './sesion/infrastructure/sesion-memoria';
 import { registrarVentasHandlers } from './ventas/ventas.handler';
+import { registrarImpresionHandlers } from './impresion/impresion.handler';
+import { crearImprimirTicket } from './impresion/application/imprimir-ticket';
+import { crearObtenerVenta } from './ventas/application/consultar-ventas';
+import { enviarAImpresora } from '../hardware/transporte';
 import { crearVentasSqlite } from './ventas/infrastructure/ventas.sqlite';
 import { crearTurnosSqlite, crearMovimientosCajaSqlite, crearAutorizacionesSqlite } from './caja/infrastructure/caja.sqlite';
 import { registrarCajaHandlers } from './caja/caja.handler';
@@ -45,8 +49,16 @@ export function registrarHandlers(db: BaseDeDatos): void {
     sesion,
     unidad,
   });
+  const ventas = crearVentasSqlite(db);
+  const imprimirTicket = crearImprimirTicket({
+    configuracion,
+    enviar: enviarAImpresora,
+    obtenerVenta: (id) => crearObtenerVenta({ ventas, turnos, sesion }).ejecutar(id),
+  });
+  registrarImpresionHandlers({ configuracion, enviar: enviarAImpresora, sesion });
   registrarVentasHandlers({
-    ventas: crearVentasSqlite(db),
+    ventas,
+    imprimirVenta: (id, opciones) => imprimirTicket.ejecutar(id, opciones),
     productos,
     inventario,
     turnos,

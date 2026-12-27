@@ -28,7 +28,7 @@ export function crearCrearVenta(dependencias: CrearVentaDependencias) {
   const { ventas, productos, inventario, turnos, sesion, unidad } = dependencias;
 
   return {
-    ejecutar(entrada: VentaInput): VentaCreada {
+    ejecutar(entrada: VentaInput): Omit<VentaCreada, 'impresion'> {
       const usuario = exigirSesion(sesion);
       const turno = turnos.abierto();
       if (!turno) throw new AplicacionError('REGLA_NEGOCIO', 'Abre un turno de caja para vender.');

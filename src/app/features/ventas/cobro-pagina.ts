@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { calcularCambio } from '../../../../shared/calc/totales';
-import type { VentaCreada } from '../../../../shared/types/pos-api';
+import type { EstadoImpresion, VentaCreada } from '../../../../shared/types/pos-api';
 import { CarritoService } from '../../core/ventas/carrito.service';
 import { VentasService } from '../../core/ventas/ventas.service';
 import { formatoPesos, pesosACentavos } from '../../shared/formato';
@@ -31,6 +31,31 @@ import { formatoPesos, pesosACentavos } from '../../shared/formato';
             <dt class="text-lg font-bold">Cambio</dt>
             <dd class="m-0 text-lg font-bold">{{ formatoPesos(cobrada.cambioCentavos) }}</dd>
           </dl>
+          @if (impresion(); as estado) {
+            <p
+              role="status"
+              class="m-0 rounded-control p-3"
+              [class.bg-marca-suave]="estado.estado === 'fallida'"
+            >
+              @if (estado.estado === 'impresa') {
+                Ticket impreso.
+              } @else if (estado.estado === 'sin_impresora') {
+                Sin impresora configurada.
+              } @else {
+                {{ estado.mensaje }}
+              }
+            </p>
+            @if (estado.estado === 'fallida') {
+              <button
+                type="button"
+                (click)="reimprimir(cobrada.id)"
+                [disabled]="reimprimiendo()"
+                class="h-12 w-fit rounded-control border border-borde-fuerte px-5 font-semibold"
+              >
+                Reimprimir ticket
+              </button>
+            }
+          }
           <a
             routerLink="/ventas/venta"
             class="inline-flex h-14 w-fit items-center rounded-control bg-marca px-6 text-lg font-bold text-white no-underline"
@@ -122,6 +147,8 @@ export class CobroPagina {
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly venta = signal<VentaCreada | null>(null);
+  protected readonly impresion = signal<EstadoImpresion | null>(null);
+  protected readonly reimprimiendo = signal(false);
 
   private readonly recibidoCentavos = signal(0);
 
@@ -164,5 +191,16 @@ export class CobroPagina {
     }
     this.carrito.vaciar();
     this.venta.set(resultado.data);
+    this.impresion.set(resultado.data.impresion);
+  }
+
+  /** Reimprime el ticket si la primera impresión falló (RNF-08). */
+  protected async reimprimir(id: number): Promise<void> {
+    this.reimprimiendo.set(true);
+    const resultado = await this.ventas.imprimir(id);
+    this.reimprimiendo.set(false);
+    this.impresion.set(
+      resultado.ok ? resultado.data : { estado: 'fallida', mensaje: resultado.error.mensaje },
+    );
   }
 }
