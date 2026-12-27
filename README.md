@@ -121,13 +121,36 @@ Las pruebas de Angular van en `src/**/*.spec.ts`; las reglas puras y los servici
 - Las migraciones están en `electron/database/migrations/`, se ejecutan en orden al arrancar y se registran con `PRAGMA user_version`.
 - Regla: nunca editar una migración existente; agregar una nueva al final de la lista en `migrations/index.ts`.
 
+## Arquitectura (Clean Architecture y SOLID)
+
+Cada módulo de Electron (`electron/modules/<área>/`) se separa en capas. Las dependencias apuntan hacia adentro: la lógica no conoce SQLite, scrypt ni Electron.
+
+| Capa | Carpeta | Contenido |
+|------|---------|-----------|
+| Aplicación | `application/` | Casos de uso (un archivo por caso) y **puertos**: interfaces que la lógica necesita (`UsuariosRepository`, `CredencialHasher`, `SesionStore`, `UnidadDeTrabajo`). |
+| Infraestructura | `infrastructure/` | Adaptadores que implementan los puertos: SQL (`*.sqlite.ts`), scrypt, sesión en memoria. |
+| Presentación | `<área>.handler.ts` | Canales IPC: valida con Zod, llama al caso de uso y devuelve `Resultado`. |
+| Composición | `electron/modules/index.ts` | Única función que elige los adaptadores concretos e inyecta las dependencias. |
+
+Reglas que se aplican:
+
+- **Responsabilidad única:** un caso de uso hace una sola operación; un repositorio solo accede a datos.
+- **Abierto/cerrado:** para cambiar un adaptador (por ejemplo, otra base de datos) se cambia la composición, no los casos de uso.
+- **Inversión de dependencias:** los casos de uso reciben puertos por parámetro (`crearIniciarSesion({ usuarios, hasher, sesion })`); nunca importan `better-sqlite3`.
+- **Segregación de interfaces:** cada puerto expone solo lo que su consumidor usa (`UsuariosRepository` no sabe de tiendas).
+- **Permisos en el caso de uso:** `exigirAdministrador(sesion)` se llama dentro del caso de uso, no solo en la interfaz.
+- **Errores:** los casos de uso lanzan `AplicacionError` con un código; `comoResultado` lo convierte en `Resultado`.
+- **Reglas puras compartidas:** `shared/reglas/` (por ejemplo, el PIN de 6 dígitos) se usa en Angular y en Electron.
+
+Las pruebas de casos de uso (`tests/unit/`) usan puertos falsos y no necesitan base de datos.
+
 ## Agregar un módulo de Electron
 
-1. Crear `electron/modules/<area>/` con `<area>.handler.ts`, `<area>.service.ts` y `<area>.repository.ts`.
-2. Agregar el canal en `shared/types/ipc-channels.ts` y el contrato en `shared/types/pos-api.ts`.
+1. Crear `electron/modules/<área>/` con `application/` (casos de uso y puertos), `infrastructure/` (adaptadores) y `<área>.handler.ts`.
+2. Agregar los canales en `shared/types/ipc-channels.ts` y el contrato en `shared/types/pos-api.ts`.
 3. Exponer el método en `electron/preload.ts`.
-4. Registrar el handler en `electron/modules/index.ts`.
-5. Consumirlo desde Angular con `PosApiService`.
+4. Conectar los adaptadores y registrar el handler en `electron/modules/index.ts`.
+5. Consumirlo desde Angular con `PosApiService`, a través de un servicio de la carpeta `core/`.
 
 ## Estado actual
 

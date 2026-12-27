@@ -1,6 +1,4 @@
 import { Routes } from '@angular/router';
-import { paginaPlaceholder } from '../../shared/ui/pagina-placeholder';
+import { ConfiguracionInicial } from './configuracion-inicial';
 
-export const CONFIGURACION_INICIAL_ROUTES: Routes = [
-  paginaPlaceholder('', 'Configuración inicial'),
-];
+export const CONFIGURACION_INICIAL_ROUTES: Routes = [{ path: '', component: ConfiguracionInicial }];

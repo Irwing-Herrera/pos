@@ -1,1 +1,78 @@
 @import "tailwindcss";
+@import "@fontsource/karla/400.css";
+@import "@fontsource/karla/500.css";
+@import "@fontsource/karla/600.css";
+@import "@fontsource/karla/700.css";
+@import "@fontsource/karla/800.css";
+
+/* Tokens del diseño de caja (Claude Design). Fuente local: la app opera sin internet. */
+@theme {
+  --font-sans: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+
+  --color-fondo: #f6f6f8;
+  --color-superficie: #ffffff;
+  --color-texto: #1f2024;
+  --color-texto-suave: #5d5f67;
+  --color-borde: #ececef;
+  --color-borde-control: #d9dada;
+  --color-borde-fuerte: #c9cad1;
+
+  --color-marca: #d2233a;
+  --color-marca-oscura: #b81c31;
+  --color-marca-suave: #fdecee;
+  --color-marca-texto-oscuro: #a5182b;
+
+  --color-enlace: #1a66ad;
+  --color-enlace-hover: #124a80;
+
+  --color-exito: #17653c;
+  --color-exito-suave: #e3f3ea;
+  --color-aviso: #754b00;
+  --color-aviso-suave: #fff1cc;
+
+  --radius-control: 10px;
+  --radius-tarjeta: 12px;
+  --radius-dialogo: 16px;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  a {
+    color: var(--color-enlace);
+  }
+
+  a:hover {
+    color: var(--color-enlace-hover);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-enlace);
+    outline-offset: 2px;
+  }
+}
