@@ -68,9 +68,98 @@ export interface VentaCreada {
   readonly cambioCentavos: number;
 }
 
+/** Unidad de venta y de existencias (PRO-02). Solo gramos o mililitros en la v1. */
+export type UnidadMedida = 'g' | 'ml';
+
+/** Tipos de movimiento de inventario. 'venta' y 'cancelacion' los usará la etapa de venta (INV-01). */
+export type TipoMovimiento = 'alta' | 'entrada' | 'ajuste' | 'venta' | 'cancelacion';
+
+export interface Departamento {
+  readonly id: number;
+  readonly nombre: string;
+}
+
+export interface Producto {
+  readonly id: number;
+  readonly codigo: string;
+  /** true cuando el código lo asignó el sistema (PRO-03). */
+  readonly codigoInterno: boolean;
+  readonly nombre: string;
+  readonly departamentoId: number | null;
+  readonly departamentoNombre: string | null;
+  /** Costo unitario en millonésimas de peso. Ver `microsAPesos` en shared/reglas/producto.ts. */
+  readonly costoMicros: number;
+  readonly precioCentavos: number;
+  readonly unidad: UnidadMedida;
+  /** Existencia en gramos o mililitros enteros. */
+  readonly existencia: number;
+  /** Fecha de caducidad más próxima (AAAA-MM-DD) entre las existencias con fecha. */
+  readonly caducaEn: string | null;
+  readonly activo: boolean;
+}
+
+/** Datos editables de un producto. Con `codigo: null` se conserva el código actual (o se asigna uno interno al crear). */
+export interface ProductoDatos {
+  readonly codigo: string | null;
+  readonly nombre: string;
+  readonly departamentoId: number | null;
+  /** Costo unitario en pesos, hasta 6 decimales. */
+  readonly costo: number;
+  readonly precioCentavos: number;
+  readonly unidad: UnidadMedida;
+  readonly caducaEn: string | null;
+}
+
+export interface NuevoProductoInput extends ProductoDatos {
+  /** Existencia inicial en gramos o mililitros. Queda registrada como movimiento de alta. */
+  readonly existenciaInicial: number;
+}
+
+export interface FiltroProductos {
+  readonly texto?: string;
+  readonly incluirInactivos?: boolean;
+}
+
+export interface MovimientoInventario {
+  readonly id: number;
+  readonly productoId: number;
+  readonly tipo: TipoMovimiento;
+  /** Cantidad con signo: positiva suma existencia, negativa la resta. */
+  readonly cantidad: number;
+  readonly existenciaResultante: number;
+  readonly motivo: string;
+  readonly caducaEn: string | null;
+  readonly usuarioNombre: string;
+  readonly creadoEn: string;
+}
+
+export interface RegistrarMovimientoInput {
+  readonly productoId: number;
+  /** 'entrada' suma (cantidad > 0). 'ajuste' suma o resta (cantidad distinta de 0). */
+  readonly tipo: 'entrada' | 'ajuste';
+  readonly cantidad: number;
+  readonly motivo: string;
+  readonly caducaEn: string | null;
+}
+
 export interface PosApi {
   readonly ventas: {
     crear(input: VentaInput): Promise<Resultado<VentaCreada>>;
+  };
+  readonly departamentos: {
+    listar(): Promise<Resultado<readonly Departamento[]>>;
+    crear(datos: { readonly nombre: string }): Promise<Resultado<Departamento>>;
+  };
+  readonly productos: {
+    listar(filtro: FiltroProductos): Promise<Resultado<readonly Producto[]>>;
+    obtener(id: number): Promise<Resultado<Producto>>;
+    crear(input: NuevoProductoInput): Promise<Resultado<Producto>>;
+    actualizar(id: number, datos: ProductoDatos): Promise<Resultado<Producto>>;
+    cambiarActivo(id: number, activo: boolean): Promise<Resultado<Producto>>;
+  };
+  readonly inventario: {
+    movimientos(productoId: number): Promise<Resultado<readonly MovimientoInventario[]>>;
+    registrar(input: RegistrarMovimientoInput): Promise<Resultado<Producto>>;
   };
   readonly instalacion: {
     estado(): Promise<Resultado<EstadoInstalacion>>;
