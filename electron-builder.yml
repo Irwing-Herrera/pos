@@ -1,0 +1,14 @@
+appId: com.pos-abarrotes.app
+productName: POS Abarrotes
+directories:
+  output: release
+files:
+  - dist/pos/**/*
+  - dist-electron/**/*
+  - package.json
+asarUnpack:
+  - "**/node_modules/better-sqlite3/**"
+mac:
+  target: dmg
+win:
+  target: nsis
