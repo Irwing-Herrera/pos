@@ -3,7 +3,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { abrirBaseDeDatos, type BaseDeDatos } from './database/connection';
 import { migrar } from './database/migrate';
-import { registrarHandlers } from './modules';
+import { registrarHandlers, type OperacionesApp } from './modules';
+import { aplicarRestauracionPendiente } from './modules/respaldos/infrastructure/restauracion-arranque';
+
+/** Intervalo en que se revisa si toca un respaldo automático (CFG-03). */
+const INTERVALO_RESPALDO_MS = 60 * 60 * 1000;
 
 /** En desarrollo, `ng serve` expone la app aquí. En producción se carga el build de Angular. */
 const URL_DEV = process.env['POS_DEV_URL'];
@@ -79,10 +83,38 @@ function crearVentana(): void {
   }
 }
 
+let operaciones: OperacionesApp | undefined;
+let temporizadorRespaldo: NodeJS.Timeout | undefined;
+
 app.whenReady().then(() => {
-  db = abrirBaseDeDatos(path.join(app.getPath('userData'), 'pos.db'));
+  const dirDatos = app.getPath('userData');
+  const rutaBase = path.join(dirDatos, 'pos.db');
+
+  // Una restauración pendiente se aplica antes de abrir la base (CFG-04).
+  let restauracion: ReturnType<typeof aplicarRestauracionPendiente> = null;
+  try {
+    restauracion = aplicarRestauracionPendiente(dirDatos, rutaBase);
+  } catch (error: unknown) {
+    console.error('No se pudo aplicar la restauración pendiente', error);
+  }
+
+  db = abrirBaseDeDatos(rutaBase);
   migrar(db);
-  registrarHandlers(db);
+  operaciones = registrarHandlers(db, {
+    dirDatos,
+    rutaBase,
+    reiniciar: () => {
+      app.relaunch();
+      app.exit(0);
+    },
+  });
+  if (restauracion) operaciones.registrarRestauracion(restauracion);
+
+  // Respaldo automático: al arrancar y después cada hora, solo si toca (CFG-03).
+  const revisarRespaldo = () => void operaciones?.respaldoAutomatico();
+  setTimeout(revisarRespaldo, 15_000);
+  temporizadorRespaldo = setInterval(revisarRespaldo, INTERVALO_RESPALDO_MS);
+
   if (!URL_DEV) registrarProtocoloApp();
   crearVentana();
 
@@ -96,5 +128,6 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
+  if (temporizadorRespaldo) clearInterval(temporizadorRespaldo);
   db?.close();
 });

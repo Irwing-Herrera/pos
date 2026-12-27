@@ -48,7 +48,8 @@ export interface ErrorApi {
 }
 
 /** Resultado de toda llamada IPC: nunca lanza, siempre regresa ok o error. */
-export type Resultado<T> = { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: ErrorApi };
+export type Resultado<T> =
+  { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: ErrorApi };
 
 /** Una línea de venta a granel: cantidad en gramos o mililitros, o importe en centavos. Exactamente uno de los dos. */
 export interface LineaVentaInput {
@@ -128,15 +129,59 @@ export interface ReporteVentas {
     readonly canceladas: number;
     readonly canceladasCentavos: number;
   };
-  readonly porDia: readonly { readonly fecha: string; readonly ventas: number; readonly importeCentavos: number }[];
-  readonly porCajero: readonly { readonly usuarioNombre: string; readonly ventas: number; readonly importeCentavos: number }[];
+  readonly porDia: readonly {
+    readonly fecha: string;
+    readonly ventas: number;
+    readonly importeCentavos: number;
+  }[];
+  readonly porCajero: readonly {
+    readonly usuarioNombre: string;
+    readonly ventas: number;
+    readonly importeCentavos: number;
+  }[];
   readonly porProducto: readonly {
     readonly nombre: string;
     readonly unidad: UnidadMedida;
     readonly cantidad: number;
     readonly importeCentavos: number;
   }[];
-  readonly porMetodoPago: readonly { readonly metodo: 'efectivo'; readonly ventas: number; readonly importeCentavos: number }[];
+  readonly porMetodoPago: readonly {
+    readonly metodo: 'efectivo';
+    readonly ventas: number;
+    readonly importeCentavos: number;
+  }[];
+}
+
+export type OrigenRespaldo = 'automatico' | 'manual' | 'previo_restauracion' | 'restauracion';
+
+export interface RegistroRespaldo {
+  readonly id: number;
+  readonly creadoEn: string;
+  readonly origen: OrigenRespaldo;
+  readonly resultado: 'ok' | 'fallido';
+  readonly archivo: string;
+  readonly mensaje: string;
+}
+
+export type AlertaRespaldo = 'sin_respaldos' | 'ultimo_fallido' | 'antiguo';
+
+export interface EstadoRespaldos {
+  /** Carpeta configurada; vacía si aún no se configura. */
+  readonly carpeta: string;
+  /** La carpeta de respaldos está en el mismo disco que la base de datos (CFG-03 pide otro disco). */
+  readonly mismoDisco: boolean;
+  readonly ultimoExitoEn: string | null;
+  readonly alerta: AlertaRespaldo | null;
+  /** Archivos de respaldo disponibles en la carpeta, del más reciente al más antiguo. */
+  readonly archivos: readonly string[];
+  readonly registros: readonly RegistroRespaldo[];
+}
+
+export interface RestaurarRespaldoInput {
+  readonly archivo: string;
+  readonly pinAdministrador: string;
+  /** Debe escribirse exactamente como RESTAURAR. */
+  readonly confirmacion: string;
 }
 
 export interface FiltroVentas {
@@ -311,6 +356,13 @@ export interface PosApi {
     guardar(datos: ConfiguracionImpresora): Promise<Resultado<ConfiguracionImpresora>>;
     /** Envía un ticket de prueba y, si está habilitado, pulsa el cajón. */
     probar(): Promise<Resultado<EstadoImpresion>>;
+  };
+  readonly respaldos: {
+    estado(): Promise<Resultado<EstadoRespaldos>>;
+    configurarCarpeta(carpeta: string): Promise<Resultado<EstadoRespaldos>>;
+    crear(): Promise<Resultado<RegistroRespaldo>>;
+    /** Restaura la base desde un respaldo y reinicia la aplicación. Solo administrador. */
+    restaurar(input: RestaurarRespaldoInput): Promise<Resultado<{ readonly reiniciando: true }>>;
   };
   readonly reportes: {
     /** Ventas de un periodo AAAA-MM-DD (incluido). Solo administrador. */

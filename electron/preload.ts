@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC } from '../shared/types/ipc-channels';
 import type {
+  EstadoRespaldos,
+  RegistroRespaldo,
+  RestaurarRespaldoInput,
   ReporteVentas,
   CancelarVentaInput,
   ConfiguracionImpresora,
@@ -61,6 +64,14 @@ const api: PosApi = {
       ipcRenderer.invoke(IPC.ventasCancelar, input) as Promise<Resultado<VentaResumen>>,
     imprimir: (id: number) =>
       ipcRenderer.invoke(IPC.ventasImprimir, id) as Promise<Resultado<EstadoImpresion>>,
+  },
+  respaldos: {
+    estado: () => ipcRenderer.invoke(IPC.respaldosEstado) as Promise<Resultado<EstadoRespaldos>>,
+    configurarCarpeta: (carpeta: string) =>
+      ipcRenderer.invoke(IPC.respaldosConfigurarCarpeta, { carpeta }) as Promise<Resultado<EstadoRespaldos>>,
+    crear: () => ipcRenderer.invoke(IPC.respaldosCrear) as Promise<Resultado<RegistroRespaldo>>,
+    restaurar: (input: RestaurarRespaldoInput) =>
+      ipcRenderer.invoke(IPC.respaldosRestaurar, input) as Promise<Resultado<{ readonly reiniciando: true }>>,
   },
   reportes: {
     ventas: (desde: string, hasta: string) =>

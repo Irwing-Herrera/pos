@@ -1,4 +1,17 @@
+import { basename } from 'node:path';
 import type { BaseDeDatos } from '../database/connection';
+import { debeRespaldarAutomatico } from '../../shared/reglas/respaldos';
+import { crearRespaldar } from './respaldos/application/respaldar';
+import { crearRespaldosAdmin } from './respaldos/application/respaldos-admin';
+import { archivosRespaldoLocal } from './respaldos/infrastructure/archivos-respaldo';
+import { crearCopiaSqlite } from './respaldos/infrastructure/copia-sqlite';
+import { inspeccionBaseSqlite } from './respaldos/infrastructure/inspeccion-base';
+import {
+  marcadorRestauracionLocal,
+  type RestauracionAplicada,
+} from './respaldos/infrastructure/restauracion-arranque';
+import { crearRespaldosSqlite } from './respaldos/infrastructure/respaldos.sqlite';
+import { registrarRespaldosHandlers } from './respaldos/respaldos.handler';
 import { crearUnidadSqlite } from './comun/infrastructure/unidad-sqlite';
 import { registrarConfiguracionHandlers } from './configuracion/configuracion.handler';
 import { crearConfiguracionSqlite } from './configuracion/infrastructure/configuracion.sqlite';
@@ -12,7 +25,11 @@ import { crearImprimirTicket } from './impresion/application/imprimir-ticket';
 import { crearObtenerVenta } from './ventas/application/consultar-ventas';
 import { enviarAImpresora } from '../hardware/transporte';
 import { crearVentasSqlite } from './ventas/infrastructure/ventas.sqlite';
-import { crearTurnosSqlite, crearMovimientosCajaSqlite, crearAutorizacionesSqlite } from './caja/infrastructure/caja.sqlite';
+import {
+  crearTurnosSqlite,
+  crearMovimientosCajaSqlite,
+  crearAutorizacionesSqlite,
+} from './caja/infrastructure/caja.sqlite';
 import { registrarCajaHandlers } from './caja/caja.handler';
 import { crearProductosSqlite } from './productos/infrastructure/productos.sqlite';
 import { crearDepartamentosSqlite } from './productos/infrastructure/departamentos.sqlite';
@@ -26,7 +43,22 @@ import { scryptHasher } from './usuarios/infrastructure/scrypt-hasher';
  * Composición de dependencias (raíz de composición). Aquí se eligen las implementaciones concretas;
  * el resto del código solo conoce los puertos. Para cambiar un adaptador, se cambia solo esta función.
  */
-export function registrarHandlers(db: BaseDeDatos): void {
+/** Datos del entorno de escritorio que la composición necesita (no se importan aquí desde Electron). */
+export interface EntornoApp {
+  /** Carpeta de datos de la app: aquí vive la base y el marcador de restauración. */
+  readonly dirDatos: string;
+  readonly rutaBase: string;
+  readonly reiniciar: () => void;
+}
+
+/** Operaciones que main.ts llama fuera de las peticiones de la interfaz. */
+export interface OperacionesApp {
+  /** Respaldo automático: solo si toca según la regla de 24 horas. Nunca lanza. */
+  respaldoAutomatico(): Promise<void>;
+  registrarRestauracion(info: RestauracionAplicada): void;
+}
+
+export function registrarHandlers(db: BaseDeDatos, entorno: EntornoApp): OperacionesApp {
   const sesion = crearSesionMemoria();
   const usuarios = crearUsuariosSqlite(db);
   const configuracion = crearConfiguracionSqlite(db);
@@ -71,4 +103,47 @@ export function registrarHandlers(db: BaseDeDatos): void {
     sesion,
     unidad,
   });
+
+  const respaldosRepo = crearRespaldosSqlite(db);
+  const respaldar = crearRespaldar({
+    repositorio: respaldosRepo,
+    copia: crearCopiaSqlite(db),
+    archivos: archivosRespaldoLocal,
+    reloj: () => new Date(),
+  });
+  const admin = crearRespaldosAdmin({
+    repositorio: respaldosRepo,
+    archivos: archivosRespaldoLocal,
+    inspeccion: inspeccionBaseSqlite,
+    marcador: marcadorRestauracionLocal(entorno.dirDatos),
+    respaldar,
+    rutaBase: entorno.rutaBase,
+    usuarios,
+    hasher: scryptHasher,
+    sesion,
+    reloj: () => new Date(),
+  });
+  registrarRespaldosHandlers({ admin, reiniciar: entorno.reiniciar });
+
+  return {
+    async respaldoAutomatico() {
+      const carpeta = respaldosRepo.leerCarpeta();
+      if (carpeta === '' || !debeRespaldarAutomatico(respaldosRepo.ultimoExitoIso(), new Date()))
+        return;
+      try {
+        await respaldar.ejecutar('automatico');
+      } catch (error: unknown) {
+        console.error('Respaldo automático fallido', error);
+      }
+    },
+    registrarRestauracion(info) {
+      respaldosRepo.registrar({
+        creadoEn: new Date().toISOString(),
+        origen: 'restauracion',
+        resultado: 'ok',
+        archivo: basename(info.archivo),
+        mensaje: `Restaurado por ${info.solicitadoPor}. Respaldo del ${info.solicitadoEn}.`,
+      });
+    },
+  };
 }
